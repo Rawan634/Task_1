@@ -70,8 +70,25 @@ export async function createPerk(req, res, next) {
 // TODO
 // Update an existing perk by ID and validate only the fields that are being updated 
 export async function updatePerk(req, res, next) {
-  
+  try {
+    const { value, error } = perkSchema
+      .fork(Object.keys(perkSchema.describe().keys), (field) => field.optional())
+      .validate(req.body,{ noDefaults: true });
+
+    if (error) return res.status(400).json({ message: error.message });
+
+    const updatedPerk = await Perk.findByIdAndUpdate(req.params.id, value, { new: true });
+
+    if (!updatedPerk) {
+      return res.status(404).json({ message: 'Perk not found' });
+    }
+
+    res.json({ perk: updatedPerk });
+  } catch (err) {
+    next(err);
+  }
 }
+
 
 
 // Delete a perk by ID
